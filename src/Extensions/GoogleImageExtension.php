@@ -62,7 +62,7 @@ class GoogleImageExtension
         $xmlWriter->writeElement('image:loc', $extFields['loc']);
 
         if (isset($extFields['title'])) {
-            $xmlWriter->writeElement('image:title', htmlentities($extFields['title'], ENT_QUOTES));
+            $xmlWriter->writeElement('image:title', $extFields['title']);
         }
 
         if (isset($extFields['caption'])) {

@@ -1225,4 +1225,63 @@ class SitemapGeneratorTest extends TestCase
         $sitemapIndex = new SimpleXMLElement($content);
         $this->assertEquals('https://example.com/a&b/sitemap2.xml', (string)$sitemapIndex->sitemap[1]->loc);
     }
+
+    public function testGoogleImageExtension_TitleIsEscapedOnce()
+    {
+        $config = new Config();
+        $config->setBaseURL('https://example.com');
+        $config->setSaveDirectory(sys_get_temp_dir());
+
+        $generator = new SitemapGenerator($config);
+        $generator->addURL('/path/to/page/', null, null, null, null, [
+            'google_image' => [
+                'loc' => 'https://www.example.com/thumbs/123.jpg',
+                'title' => 'Formação & Gestão "A"',
+            ],
+        ]);
+        $generator->flush();
+        $generator->finalize();
+
+        $sitemapFilepath = $config->getSaveDirectory() . DIRECTORY_SEPARATOR . 'sitemap.xml';
+        $this->assertFileExists($sitemapFilepath);
+        $content = file_get_contents($sitemapFilepath);
+        unlink($sitemapFilepath);
+
+        $this->assertStringNotContainsString('&amp;amp;', $content);
+
+        $sitemap = new SimpleXMLElement($content, 0, false, 'image', true);
+        $image = $sitemap->children()[0]->children('image', true)->image[0];
+        $this->assertEquals('Formação & Gestão "A"', (string)$image->title);
+    }
+
+    public function testGoogleVideoExtension_TitleAndDescriptionAreEscapedOnce()
+    {
+        $config = new Config();
+        $config->setBaseURL('https://example.com');
+        $config->setSaveDirectory(sys_get_temp_dir());
+
+        $generator = new SitemapGenerator($config);
+        $generator->addURL('/path/to/page/', null, null, null, null, [
+            'google_video' => [
+                'thumbnail_loc' => 'http://www.example.com/thumbs/123.jpg',
+                'title' => 'Formação & Gestão "A"',
+                'description' => 'Sessão <1> & sessão <2>',
+                'content_loc' => 'http://streamserver.example.com/video123.mp4',
+            ],
+        ]);
+        $generator->flush();
+        $generator->finalize();
+
+        $sitemapFilepath = $config->getSaveDirectory() . DIRECTORY_SEPARATOR . 'sitemap.xml';
+        $this->assertFileExists($sitemapFilepath);
+        $content = file_get_contents($sitemapFilepath);
+        unlink($sitemapFilepath);
+
+        $this->assertStringNotContainsString('&amp;amp;', $content);
+
+        $sitemap = new SimpleXMLElement($content, 0, false, 'video', true);
+        $video = $sitemap->children()[0]->children('video', true)->video;
+        $this->assertEquals('Formação & Gestão "A"', (string)$video->title);
+        $this->assertEquals('Sessão <1> & sessão <2>', (string)$video->description);
+    }
 }

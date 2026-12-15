@@ -41,8 +41,8 @@ class GoogleVideoExtension
 
         $xmlWriter->startElement('video:video');
         $xmlWriter->writeElement('video:thumbnail_loc', $extFields['thumbnail_loc']);
-        $xmlWriter->writeElement('video:title', htmlentities($extFields['title'], ENT_QUOTES));
-        $xmlWriter->writeElement('video:description', htmlentities($extFields['description'], ENT_QUOTES));
+        $xmlWriter->writeElement('video:title', $extFields['title']);
+        $xmlWriter->writeElement('video:description', $extFields['description']);
 
         if (isset($extFields['content_loc'])) {
             $xmlWriter->writeElement('video:content_loc', $extFields['content_loc']);
