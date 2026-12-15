@@ -1170,4 +1170,59 @@ class SitemapGeneratorTest extends TestCase
         }
         $this->assertEquals($expectedURL, $gotURL);
     }
+
+    public function testURLIsEscapedOnceInSitemapFile()
+    {
+        $config = new Config();
+        $config->setBaseURL('https://example.com');
+        $config->setSaveDirectory(sys_get_temp_dir());
+
+        $generator = new SitemapGenerator($config);
+        $generator->addURL('/index.php?param1=p1&param2=p2');
+        $generator->addURL("/index.php?q=<\"p 1\" 'p 2'>");
+        $generator->flush();
+        $generator->finalize();
+
+        $sitemapFilepath = $config->getSaveDirectory() . DIRECTORY_SEPARATOR . 'sitemap.xml';
+        $this->assertFileExists($sitemapFilepath);
+        $content = file_get_contents($sitemapFilepath);
+        unlink($sitemapFilepath);
+
+        $this->assertStringContainsString('<loc>https://example.com/index.php?param1=p1&amp;param2=p2</loc>', $content);
+        $this->assertStringContainsString(
+            '<loc>https://example.com/index.php?q=&lt;&quot;p 1&quot; &#039;p 2&#039;&gt;</loc>',
+            $content
+        );
+
+        $sitemap = new SimpleXMLElement($content);
+        $this->assertEquals('https://example.com/index.php?param1=p1&param2=p2', (string)$sitemap->url[0]->loc);
+        $this->assertEquals("https://example.com/index.php?q=<\"p 1\" 'p 2'>", (string)$sitemap->url[1]->loc);
+    }
+
+    public function testURLIsEscapedOnceInSitemapIndexFile()
+    {
+        $config = new Config();
+        $config->setBaseURL('https://example.com');
+        $config->setSitemapIndexURL('https://example.com/a&b');
+        $config->setSaveDirectory(sys_get_temp_dir());
+
+        $generator = new SitemapGenerator($config);
+        $generator->setMaxURLsPerSitemap(1);
+        $generator->addURL('/path/to/page-0/');
+        $generator->addURL('/path/to/page-1/');
+        $generator->flush();
+        $generator->finalize();
+
+        $sitemapIndexFilepath = $config->getSaveDirectory() . DIRECTORY_SEPARATOR . 'sitemap-index.xml';
+        $this->assertFileExists($sitemapIndexFilepath);
+        $content = file_get_contents($sitemapIndexFilepath);
+        unlink($sitemapIndexFilepath);
+        unlink($config->getSaveDirectory() . DIRECTORY_SEPARATOR . 'sitemap1.xml');
+        unlink($config->getSaveDirectory() . DIRECTORY_SEPARATOR . 'sitemap2.xml');
+
+        $this->assertStringContainsString('<loc>https://example.com/a&amp;b/sitemap1.xml</loc>', $content);
+
+        $sitemapIndex = new SimpleXMLElement($content);
+        $this->assertEquals('https://example.com/a&b/sitemap2.xml', (string)$sitemapIndex->sitemap[1]->loc);
+    }
 }

@@ -486,6 +486,19 @@ class SitemapGenerator
     }
 
     /**
+     * Writes the URL as raw text: encodeEscapeURL() has already escaped it,
+     * and XMLWriter::writeElement() would escape it a second time.
+     * @param string $url
+     * @throws UnexpectedValueException
+     */
+    private function writeLoc(string $url): void
+    {
+        $this->xmlWriter->startElement('loc');
+        $this->xmlWriter->writeRaw($this->encodeEscapeURL($url));
+        $this->xmlWriter->endElement(); // loc
+    }
+
+    /**
      * @param string $loc
      * @param DateTime|null $lastModified
      * @param string|null $changeFrequency
@@ -503,7 +516,7 @@ class SitemapGenerator
         array    $extensions = []
     ): void {
         $this->xmlWriter->startElement('url');
-        $this->xmlWriter->writeElement('loc', $this->encodeEscapeURL($loc));
+        $this->writeLoc($loc);
 
         if ($lastModified !== null) {
             $this->xmlWriter->writeElement('lastmod', $lastModified->format(DateTime::ATOM));
@@ -629,8 +642,7 @@ class SitemapGenerator
                 } else {
                     $this->fs->rename($flushedSitemap, $targetSitemapFilepath);
                 }
-                $sitemapsUrls[] = htmlspecialchars(
-                    $this->sitemapIndexURL . '/' . $targetSitemapFilename, ENT_QUOTES);
+                $sitemapsUrls[] = $this->sitemapIndexURL . '/' . $targetSitemapFilename;
                 $targetSitemapFilepaths[] = $targetSitemapFilepath;
             }
 
@@ -677,7 +689,7 @@ class SitemapGenerator
     private function writeSitemapIndexUrl(string $url): void
     {
         $this->xmlWriter->startElement('sitemap');
-        $this->xmlWriter->writeElement('loc', $this->encodeEscapeURL($url));
+        $this->writeLoc($url);
         $this->xmlWriter->writeElement('lastmod', date('c'));
         $this->xmlWriter->endElement(); // sitemap
     }
